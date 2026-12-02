@@ -13,3 +13,90 @@
 - Maze size: 2000
 - Random seed: 42
 - JVM settings: Default
+# Part 2 - Profiling Analysis
+
+I used Java Flight Recorder (JFR) and VisualVM to profile
+the original MazeSolver program. I used a maze size of
+2000 and a seed of 42.
+
+# CPU Results
+
+- generate(): 3282 ms (51.7%)
+- solve(): 2924 ms (46.1%)
+- carveMaze(): 3056 ms (48.2%)
+- HashSet.add() in carveMaze(): 695 ms
+- HashSet.contains(): 609 ms
+- Direction.values(): 674 ms
+- HashSet.add() in solve(): 1053 ms
+- HashMap.put(): 604 ms
+- findReachableNeighbors(): 880 ms
+
+Most of the CPU time was spent generating and solving
+the maze. I noticed that HashSet, HashMap, and
+Direction.values() took up a good amount of CPU time.
+
+![CPU Results](profiling/baseline_cpu.png)
+
+### Optimization 1 - Replace HashSet with a boolean array
+
+The profiler showed that HashSet.add() and
+HashSet.contains() took a combined 1304 ms during maze
+generation. I also found HashMap node allocations
+coming from HashSet.add() on line 142.
+
+Since the maze has a fixed size, I can use a boolean
+array to keep track of visited cells instead of using
+a HashSet. This should reduce memory usage and the
+time spent hashing.
+
+![HashSet Allocations](profiling/baseline_memory_hashset.png)
+
+### Optimization 2 - Reuse the direction array
+
+Direction.values() took 674 ms during maze generation.
+The memory profiling results also showed repeated
+direction array allocations on line 127.
+
+Instead of creating a new array every time, I can
+reuse the same direction array. This should reduce
+unnecessary memory allocations without changing the
+direction order.
+
+![Direction Allocations](profiling/baseline_memory_directions.png)
+
+### Optimization 3 - Replace BFS HashSet and HashMap
+
+During maze solving, HashSet.add() took 1053 ms and
+HashMap.put() took 604 ms. I also found HashMap node
+allocations coming from solve() on line 199.
+
+I can replace these data structures with arrays to
+keep track of visited cells and previous cells. This
+should reduce memory usage and improve performance
+while keeping the BFS algorithm the same.
+
+![BFS Allocations](profiling/baseline_memory_bfs.png)
+
+### Garbage Collection Results
+
+G1New:
+- Count: 19
+- Longest pause: 56.9 ms
+- Total pause time: 501 ms
+
+G1Old:
+- Count: 5
+- Longest pause: 1.28 ms
+- Total pause time: 4.49 ms
+
+Total GC count: 24
+Total GC pause time: approximately 505.49 ms
+
+Most of the garbage collection pause time came from
+G1New. I expect that reducing unnecessary object
+allocations will help reduce garbage collection.
+
+![Garbage Collection](profiling/baseline_gc.png)
+
+The profiling results were collected separately from
+the three baseline performance runs.
