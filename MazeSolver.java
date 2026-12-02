@@ -114,11 +114,11 @@ public class MazeSolver {
 
         /** Randomized depth-first traversal connects every cell to the maze. */
         void carveMaze(Random random) {
-            Set<Cell> visitedCells = new HashSet<>();
+            boolean[][] visitedCells = new boolean[mazeSize][mazeSize];
             Stack<Cell> generationStack = new Stack<>();
             Cell startCell = cells[0][0];
             generationStack.push(startCell);
-            visitedCells.add(startCell);
+            visitedCells[startCell.row][startCell.column] = true;
 
             while (!generationStack.isEmpty()) {
                 Cell currentCell = generationStack.peek();
@@ -126,7 +126,7 @@ public class MazeSolver {
                 List<Direction> availableDirections = new ArrayList<>();
                 for (Direction direction : Direction.values()) {
                     Cell neighborCell = getNeighbor(currentCell, direction);
-                    if (neighborCell != null && !visitedCells.contains(neighborCell)) {
+                    if (neighborCell != null && !visitedCells[neighborCell.row][neighborCell.column]) {
                         availableDirections.add(direction);
                     }
                 }
@@ -139,7 +139,7 @@ public class MazeSolver {
                     Direction direction = availableDirections.get(randomIndex);
                     Cell neighborCell = getNeighbor(currentCell, direction);
                     openPassage(currentCell, direction);
-                    visitedCells.add(neighborCell);
+                    visitedCells[neighborCell.row][neighborCell.column] = true;
                     generationStack.push(neighborCell);
                 }
             }

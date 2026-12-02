@@ -13,14 +13,13 @@
 - Maze size: 2000
 - Random seed: 42
 - JVM settings: Default
-# Part 2 - Profiling Analysis
 
+# Part 2 - Profiling Analysis
 I used Java Flight Recorder (JFR) and VisualVM to profile
 the original MazeSolver program. I used a maze size of
 2000 and a seed of 42.
 
 # CPU Results
-
 - generate(): 3282 ms (51.7%)
 - solve(): 2924 ms (46.1%)
 - carveMaze(): 3056 ms (48.2%)
@@ -38,7 +37,6 @@ Direction.values() took up a good amount of CPU time.
 ![CPU Results](profiling/baseline_cpu.png)
 
 ### Optimization 1 - Replace HashSet with a boolean array
-
 The profiler showed that HashSet.add() and
 HashSet.contains() took a combined 1304 ms during maze
 generation. I also found HashMap node allocations
@@ -52,7 +50,6 @@ time spent hashing.
 ![HashSet Allocations](profiling/baseline_memory_hashset.png)
 
 ### Optimization 2 - Reuse the direction array
-
 Direction.values() took 674 ms during maze generation.
 The memory profiling results also showed repeated
 direction array allocations on line 127.
@@ -65,7 +62,6 @@ direction order.
 ![Direction Allocations](profiling/baseline_memory_directions.png)
 
 ### Optimization 3 - Replace BFS HashSet and HashMap
-
 During maze solving, HashSet.add() took 1053 ms and
 HashMap.put() took 604 ms. I also found HashMap node
 allocations coming from solve() on line 199.
@@ -78,7 +74,6 @@ while keeping the BFS algorithm the same.
 ![BFS Allocations](profiling/baseline_memory_bfs.png)
 
 ### Garbage Collection Results
-
 G1New:
 - Count: 19
 - Longest pause: 56.9 ms
@@ -100,3 +95,69 @@ allocations will help reduce garbage collection.
 
 The profiling results were collected separately from
 the three baseline performance runs.
+
+# Part 3 - Optimizations
+
+# Optimization 1 - DFS Boolean Array
+I replaced the HashSet in carveMaze() with a
+two-dimensional boolean array to track visited cells.
+I kept the original maze generation algorithm and
+direction order the same.
+
+Correctness tests:
+
+- 10 7: 97 cells explored, path length 54 - Passed
+- 100 123: 9985 cells explored, path length 242 - Passed
+- 500 42: 249979 cells explored, path length 1314 - Passed
+- 2000 42: 3999998 cells explored, path length 5110 - Passed
+
+All four tests matched the original baseline results.
+
+# Performance Results
+Maze size: 2000
+Random seed: 42
+
+Run 1:
+- Generation time: 1084.764 ms
+- Solving time: 2690.097 ms
+- Total time: 3774.861 ms
+- GC time: 343 ms
+- GC collections: 24
+- Peak RSS: 833.34 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 2:
+- Generation time: 1077.667 ms
+- Solving time: 2663.087 ms
+- Total time: 3740.754 ms
+- GC time: 252 ms
+- GC collections: 23
+- Peak RSS: 802.03 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 3:
+- Generation time: 1036.574 ms
+- Solving time: 2528.817 ms
+- Total time: 3565.391 ms
+- GC time: 292 ms
+- GC collections: 24
+- Peak RSS: 741.95 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Median Results:
+- Generation time: 1077.667 ms
+- Solving time: 2663.087 ms
+- Total time: 3740.754 ms
+- GC time: 292 ms
+- GC collections: 24
+- Peak RSS: 802.03 MiB
+
+All three runs produced the same number of cells
+explored and the same path length as the baseline.
+Replacing the HashSet with a boolean array removed
+the need for hashing when tracking visited cells
+during maze generation.
+
