@@ -14,6 +14,52 @@
 - Random seed: 42
 - JVM settings: Default
 
+# Part 1 - Baseline Performance Results
+The original MazeSolver program was tested using
+a maze size of 2000 and a random seed of 42.
+Each run was performed in a separate JVM using
+default settings without a profiler.
+
+Run 1:
+- Generation time: 3707.072 ms
+- Solving time: 3775.544 ms
+- Total time: 7482.615 ms
+- GC time: 842 ms
+- GC collections: 28
+- Peak RSS: 741.63 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 2:
+- Generation time: 3263.557 ms
+- Solving time: 2207.282 ms
+- Total time: 5470.838 ms
+- GC time: 423 ms
+- GC collections: 28
+- Peak RSS: 777.48 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 3:
+- Generation time: 3238.972 ms
+- Solving time: 2634.751 ms
+- Total time: 5873.723 ms
+- GC time: 488 ms
+- GC collections: 29
+- Peak RSS: 739.69 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Median Results:
+- Generation time: 3263.557 ms
+- Solving time: 2634.751 ms
+- Total time: 5873.723 ms
+- GC time: 488 ms
+- GC collections: 28
+- Peak RSS: 741.63 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
 # Part 2 - Profiling Analysis
 I used Java Flight Recorder (JFR) and VisualVM to profile
 the original MazeSolver program. I used a maze size of
@@ -161,3 +207,22 @@ Replacing the HashSet with a boolean array removed
 the need for hashing when tracking visited cells
 during maze generation.
 
+# Comparison to Baseline
+- Generation time decreased by 66.98%.
+- Solving time increased by 1.08%.
+- Total execution time decreased by 36.31%.
+- GC time decreased by 40.16%.
+- GC collections decreased by 14.29%.
+- Peak RSS increased by 8.15%.
+- Overall speedup: 1.57x.
+
+Replacing the HashSet with a boolean array made
+maze generation much faster. The total execution
+time went from 5873.723 ms to 3740.754 ms.
+
+Garbage collection time also decreased, but peak
+memory usage increased slightly. This could be
+related to how the JVM manages and allocates memory.
+
+Overall, this optimization improved performance
+without changing the correctness of the program.
