@@ -453,3 +453,111 @@ total execution time, and a 50.60% reduction
 in peak RSS.
 
 All correctness results remained unchanged.
+
+# Final Profiling Results
+I used VisualVM to profile the optimized maze solver with a maze size of 2000 and a seed of 42.
+
+# CPU Profiling
+Main thread: 6345 ms to 2564 ms
+
+generate(): 3282 ms to 1014 ms
+
+carveMaze(): 3056 ms to 813 ms
+
+solve(): 2924 ms to 1417 ms
+
+Both maze generation and solving became faster. HashSet.add(), HashSet.contains(), HashMap.put(), and Direction.values() no longer appear in the displayed CPU profile.
+
+![Final CPU Profiling](profiling/final_cpu.png)
+
+# Memory Profiling
+Baseline allocation samples: 1849
+
+Optimized allocation samples: 746
+
+Allocation samples decreased by 59.65%. Using arrays helped reduce unnecessary memory allocations. These samples are not exact allocation counts.
+
+![Final Memory Profiling](profiling/final_memory.png)
+
+# Garbage Collection Profiling
+G1New count: 19 to 21
+
+G1Old count: 5 to 1
+
+Total GC events: 24 to 22
+
+Longest pause: 56.9 ms to 23.6 ms
+
+G1New pause time: 501 ms to 142 ms
+
+G1Old pause time: 4.49 ms to 1.16 ms
+
+The optimized version had fewer total garbage collection events and shorter pauses.
+
+![Final GC Profiling](profiling/final_gc.png)
+
+These profiling results were collected separately from the performance benchmarks.
+
+# Final Performance Comparison
+The following results are based on the median of three runs without the profiler.
+
+Generation time: 3263.557 ms to 966.100 ms
+
+Solving time: 2634.751 ms to 555.518 ms
+
+Total time: 5873.723 ms to 1517.892 ms
+
+Garbage collection time: 488 ms to 94 ms
+
+Garbage collection count: 28 to 15
+
+Cells explored: 3999998 (unchanged)
+
+Path length: 5110 (unchanged)
+
+The optimized version is approximately 3.87 times faster than the original version. The total execution time decreased by approximately 74.16%.
+
+The number of cells explored and the path length remained the same, showing that the optimizations preserved the expected results.
+
+# Final Memory Comparison
+Baseline peak memory usage: 741.63 MiB
+
+Optimized peak memory usage: 366.33 MiB
+
+Memory reduction: 50.60%
+
+The optimized version used about half the memory of the original version. Replacing HashSet and HashMap with arrays helped reduce memory usage because arrays do not require extra hash table entries.
+
+Reusing the direction array also helped reduce unnecessary object creation.
+
+Garbage collection time decreased from 488 ms to 94 ms, showing that the optimized version spent less time on garbage collection.
+
+# Most Effective Optimization
+The third optimization had the greatest impact on total execution time. Replacing the BFS HashSet and HashMap with arrays reduced the solving time from 2704.507 ms to 555.518 ms compared to the previous version.
+
+The first optimization also made a large improvement in maze generation by replacing the DFS HashSet with a boolean array.
+
+# Trade-offs
+Using arrays makes accessing visited cells and predecessors faster. However, arrays require memory for every grid location, even if some cells are never visited.
+
+Reusing the direction array reduces unnecessary object creation but requires making sure the array is not modified.
+
+# Conclusion
+The three optimizations improved execution time, memory usage, and garbage collection performance without changing the maze generation or solving algorithms.
+
+All correctness tests passed, and the number of cells explored and the path length remained unchanged.
+
+Overall, the optimized maze solver is approximately 3.87 times faster and uses about half the peak memory of the original version.
+
+# Testing Environment
+Computer: MacBook Air
+Processor: Apple M1
+CPU cores: 8 (4 performance and 4 efficiency)
+RAM: 8 GB
+Operating system: macOS 26.6.2
+Java version: JDK 24
+JVM: Java HotSpot 64-Bit Server VM
+Profiling tool: VisualVM 2.2.2
+Maze size: 2000 x 2000
+Random seed: 42
+Each performance test was run three times using separate JVM processes without the profiler. The median results were used to compare performance.
