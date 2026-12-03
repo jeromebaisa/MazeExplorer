@@ -226,3 +226,230 @@ related to how the JVM manages and allocates memory.
 
 Overall, this optimization improved performance
 without changing the correctness of the program.
+
+# Optimization 2 - Reuse Direction Array
+
+# Changes Made
+The baseline CPU profiling showed that Direction.values()
+took 674 ms during maze generation. The memory profiling
+also showed allocations coming from Direction.values().
+
+Instead of creating a new direction array every time
+the loop runs, I created a reusable DIRECTIONS array
+inside the Maze class.
+
+I replaced Direction.values() with DIRECTIONS in both
+carveMaze() and findReachableNeighbors().
+
+This reduces unnecessary array allocations without
+changing the order of directions or the maze algorithms.
+
+# Correctness Testing
+- Maze size 10, seed 7:
+  - Cells explored: 97
+  - Path length: 54
+  - Result: Passed
+
+- Maze size 100, seed 123:
+  - Cells explored: 9985
+  - Path length: 242
+  - Result: Passed
+
+- Maze size 500, seed 42:
+  - Cells explored: 249979
+  - Path length: 1314
+  - Result: Passed
+
+- Maze size 2000, seed 42:
+  - Cells explored: 3999998
+  - Path length: 5110
+  - Result: Passed
+
+All four tests matched the original program.
+
+# Performance Results
+Maze size: 2000
+Random seed: 42
+
+Run 1:
+- Generation time: 914.741 ms
+- Solving time: 2545.111 ms
+- Total time: 3459.852 ms
+- GC time: 289 ms
+- GC collections: 22
+- Peak RSS: 711.86 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 2:
+- Generation time: 896.830 ms
+- Solving time: 2798.599 ms
+- Total time: 3695.429 ms
+- GC time: 264 ms
+- GC collections: 21
+- Peak RSS: 679.42 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 3:
+- Generation time: 977.708 ms
+- Solving time: 2704.507 ms
+- Total time: 3682.215 ms
+- GC time: 358 ms
+- GC collections: 23
+- Peak RSS: 747.02 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+# Median Results
+- Generation time: 914.741 ms
+- Solving time: 2704.507 ms
+- Total time: 3682.215 ms
+- GC time: 289 ms
+- GC collections: 22
+- Peak RSS: 711.86 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+# Comparison to Optimization 1
+- Generation time decreased by 15.12%.
+- Solving time increased by 1.56%.
+- Total execution time decreased by 1.56%.
+- GC time decreased by 1.03%.
+- GC collections decreased by 8.33%.
+- Peak RSS decreased by 11.24%.
+
+Reusing the direction array helped reduce unnecessary
+memory allocations. Generation time improved, and the
+program used less memory compared to Optimization 1.
+
+The solving time increased slightly, but the overall
+execution time still decreased. The difference was small
+and could also be affected by normal performance variation.
+
+Compared to the original baseline, the program is now
+1.60 times faster, with a 37.31% decrease in total
+execution time and a 4.01% decrease in peak RSS.
+
+All correctness results remained unchanged.
+
+# Optimization 3 - Replace BFS HashSet and HashMap
+
+# Changes Made
+The baseline CPU profiling showed that HashSet.add()
+took 1053 ms and HashMap.put() took 604 ms during
+the maze-solving process.
+
+The memory profiling also showed HashMap$Node
+allocations during BFS.
+
+I replaced the HashSet used for tracking visited
+cells with a two-dimensional boolean array.
+
+I also replaced the HashMap used for storing
+predecessors with a two-dimensional Cell array.
+
+I updated reconstructPath() to access predecessors
+using row and column indexes instead of HashMap.get().
+
+These changes reduce hashing overhead and unnecessary
+object allocations while keeping the BFS algorithm
+and neighbor traversal order the same.
+
+# Correctness Testing
+- Maze size 10, seed 7:
+  - Cells explored: 97
+  - Path length: 54
+  - Result: Passed
+
+- Maze size 100, seed 123:
+  - Cells explored: 9985
+  - Path length: 242
+  - Result: Passed
+
+- Maze size 500, seed 42:
+  - Cells explored: 249979
+  - Path length: 1314
+  - Result: Passed
+
+- Maze size 2000, seed 42:
+  - Cells explored: 3999998
+  - Path length: 5110
+  - Result: Passed
+
+All four tests matched the original program.
+
+# Performance Results
+Maze size: 2000
+Random seed: 42
+
+Run 1:
+- Generation time: 913.995 ms
+- Solving time: 555.518 ms
+- Total time: 1469.513 ms
+- GC time: 94 ms
+- GC collections: 14
+- Peak RSS: 366.33 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 2:
+- Generation time: 966.100 ms
+- Solving time: 551.792 ms
+- Total time: 1517.892 ms
+- GC time: 94 ms
+- GC collections: 15
+- Peak RSS: 376.27 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+Run 3:
+- Generation time: 1046.369 ms
+- Solving time: 562.560 ms
+- Total time: 1608.929 ms
+- GC time: 93 ms
+- GC collections: 15
+- Peak RSS: 360.75 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+# Median Results
+- Generation time: 966.100 ms
+- Solving time: 555.518 ms
+- Total time: 1517.892 ms
+- GC time: 94 ms
+- GC collections: 15
+- Peak RSS: 366.33 MiB
+- Cells explored: 3999998
+- Path length: 5110
+
+# Comparison to Optimization 2
+- Generation time increased by 5.61%.
+- Solving time decreased by 79.46%.
+- Total execution time decreased by 58.78%.
+- GC time decreased by 67.47%.
+- GC collections decreased by 31.82%.
+- Peak RSS decreased by 48.54%.
+
+Replacing the HashSet and HashMap with arrays
+provided the largest overall performance improvement.
+
+The solving time decreased from 2704.507 ms to
+555.518 ms. Memory usage and garbage collection
+time also decreased significantly.
+
+Generation time increased slightly even though
+the generation code was not changed. This could
+be caused by normal variation between runs.
+
+One trade-off is that the arrays allocate space
+for every cell, even if BFS does not visit every
+cell. However, this worked well for our maze
+because almost every cell was explored.
+
+Compared to the original baseline, the program
+achieved a 3.87x speedup, a 74.16% reduction in
+total execution time, and a 50.60% reduction
+in peak RSS.
+
+All correctness results remained unchanged.

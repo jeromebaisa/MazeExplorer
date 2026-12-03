@@ -1,15 +1,11 @@
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Queue;
 import java.util.Random;
-import java.util.Set;
 import java.util.Stack;
 
 /** Generates a square maze and finds a shortest path using breadth-first search. */
@@ -70,6 +66,7 @@ public class MazeSolver {
     static class Maze {
         final int mazeSize;
         final Cell[][] cells;
+        private static final Direction[] DIRECTIONS = Direction.values();
 
         Maze(int mazeSize) {
             this.mazeSize = mazeSize;
@@ -124,7 +121,7 @@ public class MazeSolver {
                 Cell currentCell = generationStack.peek();
                 // Collect directions leading to cells not yet connected to the maze.
                 List<Direction> availableDirections = new ArrayList<>();
-                for (Direction direction : Direction.values()) {
+                for (Direction direction : DIRECTIONS) {
                     Cell neighborCell = getNeighbor(currentCell, direction);
                     if (neighborCell != null && !visitedCells[neighborCell.row][neighborCell.column]) {
                         availableDirections.add(direction);
@@ -165,7 +162,7 @@ public class MazeSolver {
         /** Collect adjacent cells accessible through open passages. */
         List<Cell> findReachableNeighbors(Cell currentCell) {
             List<Cell> reachableNeighbors = new ArrayList<>();
-            for (Direction direction : Direction.values()) {
+            for (Direction direction : DIRECTIONS) {
                 Cell neighborCell = getNeighbor(currentCell, direction);
                 if (neighborCell != null && !currentCell.hasWall(direction)) {
                     reachableNeighbors.add(neighborCell);
@@ -180,10 +177,10 @@ public class MazeSolver {
             Cell goalCell = cells[mazeSize - 1][mazeSize - 1];
             Queue<Cell> searchQueue = new LinkedList<>();
             // Each grid location has exactly one Cell, so reference equality suffices.
-            Set<Cell> visitedCells = new HashSet<>();
-            Map<Cell, Cell> predecessors = new HashMap<>();
+            boolean[][] visitedCells = new boolean[mazeSize][mazeSize];
+            Cell[][] predecessors = new Cell[mazeSize][mazeSize];
             searchQueue.add(startCell);
-            visitedCells.add(startCell);
+            visitedCells[startCell.row][startCell.column] = true;
             int cellsExplored = 0;
 
             while (!searchQueue.isEmpty()) {
@@ -195,8 +192,9 @@ public class MazeSolver {
                 }
                 for (Cell neighborCell : findReachableNeighbors(currentCell)) {
                     // Mark cells when discovered so they enter the queue only once.
-                    if (visitedCells.add(neighborCell)) {
-                        predecessors.put(neighborCell, currentCell);
+                    if (!visitedCells[neighborCell.row][neighborCell.column]) {
+                        visitedCells[neighborCell.row][neighborCell.column] = true;
+                        predecessors[neighborCell.row][neighborCell.column] = currentCell;
                         searchQueue.add(neighborCell);
                     }
                 }
@@ -205,11 +203,11 @@ public class MazeSolver {
         }
 
         /** Follow predecessor links backward and count the moves in the path. */
-        int reconstructPath(Cell startCell, Cell goalCell, Map<Cell, Cell> predecessors) {
+        int reconstructPath(Cell startCell, Cell goalCell, Cell[][] predecessors) {
             int pathLength = 0;
             Cell pathCell = goalCell;
             while (pathCell != startCell) {
-                pathCell = predecessors.get(pathCell);
+                pathCell = predecessors[pathCell.row][pathCell.column];
                 pathLength++;
             }
             return pathLength;
@@ -245,6 +243,7 @@ public class MazeSolver {
             System.out.println("Usage: java MazeSolver <maze size> <random seed>");
             return;
         }
+
         int mazeSize = Integer.parseInt(arguments[0]);
         long randomSeed = Long.parseLong(arguments[1]);
         if (mazeSize < 2 || mazeSize > 10000) {
